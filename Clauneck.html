@@ -1,0 +1,190 @@
+<meta name='viewport' content='width=device-width, initial-scale=1'/><!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Clauneck</title>
+<style>
+  :root { color-scheme: dark; --bg:#0c0d0f; --elev:#141518; --subtle:#1c1e22; --fg:#f3f4f5; --muted:#a1a1aa; --faint:#71717a; --line:#2a2c31; --accent:#d7dbe2; --up:#8ea897; --down:#c48980; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.5 ui-sans-serif, system-ui, sans-serif; }
+  main { max-width: 72rem; margin: 0 auto; padding: 24px 16px 48px; }
+  h1, h2 { font-family: Georgia, serif; font-weight: 450; margin: 0; }
+  h1 { font-size: 3rem; } h2 { font-size: 2.6rem; }
+  button, input { font: inherit; color: inherit; }
+  button { min-height: 44px; border: 0; border-radius: 8px; background: var(--accent); color: #0c0d0f; padding: 0 14px; cursor: pointer; }
+  button.quiet { background: var(--subtle); color: var(--muted); }
+  input { min-height: 44px; width: 8rem; border: 1px solid var(--line); border-radius: 8px; background: var(--subtle); padding: 0 12px; }
+  .kicker { margin: 0; font-size: 12px; letter-spacing: .16em; text-transform: uppercase; color: var(--faint); }
+  .muted { color: var(--muted); } .faint { color: var(--faint); font-size: 12px; } .up { color: var(--up); } .down { color: var(--down); }
+  .card { margin-top: 16px; background: var(--elev); border-radius: 16px; padding: 14px 16px; }
+  .row, .split { display: flex; gap: 12px; justify-content: space-between; align-items: end; flex-wrap: wrap; }
+  .chips, ul { list-style: none; margin: 12px 0 0; padding: 0; }
+  .chips { display: flex; gap: 8px; overflow-x: auto; }
+  .chips li { min-width: 6.2rem; background: var(--subtle); border-radius: 8px; padding: 6px 8px; }
+  .chips p, .blotter li, .sleeves li { margin: 0; font-variant-numeric: tabular-nums; }
+  .blotter li, .sleeves li, .wire li { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-top: 1px solid var(--line); }
+  .foot { color: var(--faint); font-size: 12px; }
+</style>
+</head>
+<body>
+<main>
+  <header class="split">
+    <div><p class="kicker">Desk file</p><h1>Clauneck</h1></div>
+    <p id="model" class="muted"></p>
+  </header>
+  <section class="card">
+    <p class="kicker">Market</p>
+    <ul id="tape" class="chips"></ul>
+    <p id="note" class="muted">Set the cash. sam fills this book in the browser. Nothing is sent to a broker.</p>
+  </section>
+  <section class="card">
+    <div class="split">
+      <div><p class="kicker">Account</p><h2 id="equity">Set the cash</h2><p id="cashline" class="muted">Enter the cash sam may use.</p></div>
+      <form id="cashform" class="row"><input id="cash" inputmode="decimal" aria-label="Cash" placeholder="Cash" /><button>Set cash</button></form>
+    </div>
+    <ul id="held" class="chips"></ul>
+    <ul id="orders" class="blotter"></ul>
+  </section>
+  <section class="card">
+    <div class="split"><h2 style="font-size:1.5rem">Wire</h2><p id="count" class="faint"></p></div>
+    <ul id="wire" class="wire"></ul>
+    <div id="drills" class="row" style="margin-top:12px"></div>
+  </section>
+  **Summary:**
+The book<ul id="sleeves" class="sleeves"></ul>
+  <p class="foot">Paste this file into a browser. Orders stay in this browser only.</p>
+</main>
+<script>
+const ETF = {energy:"XLE",materials:"XLB",industrials:"XLI",staples:"XLP",utilities:"XLU",realestate:"XLRE",health:"XLV",financials:"XLF",technology:"XLK",discretionary:"XLY",communication:"XLC",bonds:"TLT"};
+const NAMES = {energy:"Energy",materials:"Materials",industrials:"Industrials",staples:"Staples",utilities:"Utilities",realestate:"Real estate",health:"Health",financials:"Financials",technology:"Technology",discretionary:"Discretionary",communication:"Communication",bonds:"Bonds"};
+const BASE = {energy:8,materials:7,industrials:14,staples:9,utilities:7,realestate:6,health:11,financials:7,technology:12,discretionary:5,communication:4,bonds:10};
+const TAPE = ["SPY","XLE","XLB","XLI","XLP","XLU","XLRE","XLV","XLF","XLK","XLY","XLC","TLT"];
+const PX = {SPY:[740.23,.8],XLE:[62.08,.9],XLB:[49.73,.9],XLI:[169.66,.6],XLP:[89.01,.7],XLU:[43.69,.8],XLRE:[45.17,1.2],XLV:[181.48,1],XLF:[56.1,1],XLK:[167.56,.5],XLY:[119.01,.5],XLC:[118.03,1.2],TLT:[79.67,-.3],TRV:[385.98,.7],DAL:[84.25,.8],PCG:[15.01,1.5],LMT:[624.79,.7],BA:[162.22,.6]};
+const RULES = [
+  ["oil-ease","Oil pressure eases",/ceasefire|de-?escalat|oil (price )?(falls|drops|slides|tumbles)|crude (falls|drops|slides)|supply glut|hormuz reopens/,{energy:-2,materials:-1,discretionary:1.5,industrials:1,bonds:.5}],
+  ["pandemic","Pandemic",/pandemic|lockdown|novel virus|public health emergency/,{health:2,staples:2,bonds:1.5,technology:.5,energy:-2,discretionary:-2,industrials:-1.5,financials:-.5}],
+  ["gulf-storm","Gulf storm",/hurricane|typhoon|tropical storm|makes landfall|storm surge/,{materials:1.5,industrials:1,discretionary:1,staples:.5,energy:1,financials:-2,utilities:-1,technology:-1,realestate:-1}],
+  ["inland-disaster","Quake, fire, or flood",/wildfire|earthquake|tsunami|tornado|\bfloods\b|\bflooded\b|flash flood|mudslide/,{materials:1.5,industrials:1,discretionary:1,staples:.5,financials:-1.5,utilities:-1.5,realestate:-1}],
+  ["accident","Single-name accident",/plane crash|jet crash|aircraft crash|737 max|fatal derailment|refinery fire|plant explosion/,{}],
+  ["terror","Terror attack",/terror attack|terrorist|terrorism/,{industrials:1.5,bonds:1.5,staples:1,discretionary:-2,financials:-1,technology:-1}],
+  ["war","War",/\binvasion\b|declares war|\bwarfare\b|airstrikes|troops (cross|deploy)|military escalation/,{industrials:2,energy:1.5,staples:1,bonds:1,materials:.5,discretionary:-2.5,technology:-1.5,communication:-1,financials:-1}],
+  ["oil-spike","Oil shock",/hormuz|oil (price )?(surge|soar|spike|jump)|crude (surge|soar|spike|jump)|opec cut|embargo|iran (strike|attack|missile)|strait/,{energy:2,staples:1,bonds:1,discretionary:-2,technology:-1,communication:-1}],
+  ["cut","Easier policy",/fed (is )?cut|rate cut|cuts rates|dovish|easing cycle|pivot to cuts/,{realestate:2,discretionary:1.5,financials:1,technology:1,bonds:-3,staples:-1.5,utilities:-1}],
+  ["hike","Tighter policy",/rate hike|raises rates|fed (is )?hik|tightening|hawkish|another (quarter|25)/,{bonds:2,staples:1,financials:.5,realestate:-1.5,utilities:-1,technology:-1}],
+  ["recession","Contraction signal",/enters recession|recession begins|nber|payrolls (plunge|collapse)|unemployment (jump|surge)|layoffs surge/,{staples:2,utilities:1.5,health:1.5,bonds:1.5,technology:-2.5,discretionary:-2,industrials:-2}],
+  ["power","Power and buildout",/data center|power demand|grid constraint|electricity demand|ai capex|electrification/,{industrials:2,utilities:1,technology:.5,energy:.5,discretionary:-2,communication:-1,staples:-1}],
+  ["ai-fade","Buildout disappointment",/ai (bubble|fatigue|disappoint)|capex (cut|slow|pause)|nvidia (plunge|tumble|slump)/,{technology:-2,communication:-1,bonds:2,health:1}]
+];
+const DRILLS = [["Oil shock","Crude jumps as strikes threaten traffic through the Strait of Hormuz"],["Rate hike","Fed raises rates another quarter point, hawkish"],["Quake","Earthquake and flash flood hit the coast"],["Plane","Plane crash knocks Boeing 737 MAX"],["War","Airstrikes and military escalation"]];
+const WIRE = ["Federal Reserve minutes dominate a holiday-shortened week","China warns of global economic chaos over US chip law","US and China agree to extend trade truce by six months","Demand for cash jumps in Canada after cyber-attack warning"];
+const KEY = "clauneck-paste";
+const money = n => (n<0?"−":"")+"$"+Math.abs(n).toLocaleString("en-US",{maximumFractionDigits:n>=1000?0:2});
+const price = s => (PX[s]||[0,0])[0];
+const chg = s => (PX[s]||[0,0])[1];
+let book = {cash:0,weights:{...BASE},dismissed:[],handled:"",pending:null,positions:[],orders:[],tickets:[],note:"Set the cash. sam fills this book in the browser. Nothing is sent to a broker."};
+try { const s = JSON.parse(localStorage.getItem(KEY)||"null"); if (s&&s.weights) book = {...book,...s,weights:{...BASE,...s.weights}}; } catch(e) {}
+let items = WIRE.map((t,i)=>({id:"w"+i,title:t}));
+function save(){ localStorage.setItem(KEY, JSON.stringify(book)); }
+function match(title){ const t = title.toLowerCase(); return RULES.find(r => r[2].test(t)) || null; }
+function capDelta(raw){
+  const out = {}; let up = 0, down = 0;
+  for (const id of Object.keys(ETF)) { const p = raw[id]||0; if (p>0) up += p; if (p<0) down += -p; }
+  const scale = Math.max(up, down) > 3 ? 3 / Math.max(up, down) : 1;
+  for (const id of Object.keys(ETF)) if (raw[id]) out[id] = Math.round(raw[id]*scale*10)/10;
+  return out;
+}
+function qty(cash, px){ if (cash < px || px <= 0) return 0; const budget = Math.min(cash, Math.max(cash*0.03, px)); return Math.max(1, Math.floor(budget/px)); }
+function fill(symbol, side, q, limit, reason, key){
+  if (book.orders.some(o => o.key === key) || q < 1) return;
+  const signed = side === "buy" ? q : -q;
+  const next = Math.round((book.cash - signed*limit)*100)/100;
+  if (side === "buy" && next < -0.01) return;
+  book.cash = next;
+  let pos = book.positions.find(p => p.symbol === symbol);
+  if (!pos) book.positions.push({symbol, shares: signed, price: limit});
+  else { pos.shares = Math.round((pos.shares+signed)*1000)/1000; pos.price = limit; if (!pos.shares) book.positions = book.positions.filter(p => p.symbol !== symbol); }
+  book.orders.unshift({key, side, qty:q, symbol, limit, status:"filled"});
+  book.note = (side==="buy"?"Bought ":"Sold ")+q+" "+symbol+" at "+limit.toFixed(2)+".";
+}
+function plan(title, id){
+  const t = title.toLowerCase();
+  if (/boeing|737/.test(t)) return ["BA","name"];
+  if (/delta|airline/.test(t)) return ["DAL","name"];
+  if (id==="inland-disaster"||id==="gulf-storm") return ["TRV","short"];
+  if (id==="terror"||id==="war") return ["DAL", id==="war"?"gap":"short"];
+  if (id==="oil-spike") return ["XLE","name"];
+  if (/wildfire/.test(t)) return ["PCG","short"];
+  return null;
+}
+function phase(change, cur, mode){
+  if (mode==="name"){ if (cur==="out") return null; if (cur==="watch") return change>=1?null:change<=-2?"long":"short"; if (cur==="short") return change<=-2?"long":null; return change>=-0.4?"out":null; }
+  if (cur==="out"||cur==="long") return null;
+  if (cur==="watch") return change>=1||change<=-2?null:"short";
+  return mode==="gap"&&change<=-2?"long":null;
+}
+function run(){
+  const key = items.map(i=>i.id).join("|");
+  if (key && book.handled !== key){
+    const hits = [];
+    for (const item of items){ const rule = match(item.title); if (rule && !book.dismissed.includes(rule[0]) && !hits.find(h=>h[0]===rule[0])) hits.push(rule); }
+    if (hits.length){
+      const raw = {};
+      for (const rule of hits) for (const id of Object.keys(rule[3])) raw[id] = (raw[id]||0)+rule[3][id];
+      const deltas = capDelta(raw);
+      for (const id of Object.keys(deltas)) book.weights[id] = Math.max(0, (book.weights[id]||0)+deltas[id]);
+      const sum = Object.values(book.weights).reduce((a,b)=>a+b,0)||1;
+      for (const id of Object.keys(book.weights)) book.weights[id] = Math.round(book.weights[id]/sum*1000)/10;
+      book.pending = {key, deltas, reason: hits.map(h=>h[1]).join(", ")};
+      book.dismissed.push(...hits.map(h=>h[0]));
+      book.note = "sam moved the sleeves. "+book.pending.reason+".";
+    }
+    book.handled = key;
+  }
+  if (book.cash > 0 && book.pending){
+    const rows = [];
+    for (const id of Object.keys(book.pending.deltas)){
+      const points = book.pending.deltas[id]; if (!points) continue;
+      const symbol = ETF[id], px = price(symbol); if (!px) continue;
+      const q = Math.floor(Math.abs(book.cash*points/100)/px);
+      if (q>=1) rows.push([symbol, points>0?"buy":"sell", q, px, book.pending.reason, "sleeve:"+book.pending.key+":"+symbol]);
+    }
+    for (const item of items){
+      const rule = match(item.title);
+      const play = plan(item.title, rule?rule[0]:"");
+      if (!play) continue;
+      const [symbol, mode] = play;
+      const cur = (book.tickets.find(t=>t.id===item.id)||{phase:"watch"}).phase;
+      const next = phase(chg(symbol), cur, mode);
+      if (!next) continue;
+      const existing = book.tickets.find(t=>t.id===item.id);
+      if (existing) existing.phase = next; else book.tickets.push({id:item.id, phase:next});
+      const px = price(symbol), q = qty(book.cash, px);
+      rows.push([symbol, next==="long"?"buy":"sell", q, px, item.title, "ticket:"+item.id+":"+next]);
+    }
+    rows.sort((a,b)=> a[1]===b[1]?0:a[1]==="sell"?-1:1);
+    for (const row of rows) fill(...row);
+  }
+  save(); draw();
+}
+function draw(){
+  const equity = book.positions.reduce((s,p)=>s+p.shares*(price(p.symbol)||p.price), book.cash);
+  document.getElementById("model").textContent = "Model "+Object.values(book.weights).reduce((a,b)=>a+b,0).toFixed(1)+" / 100";
+  document.getElementById("equity").textContent = book.cash>0 ? money(equity) : "Set the cash";
+  document.getElementById("cashline").textContent = book.cash>0 ? "Cash "+money(book.cash)+". It stays in this browser." : "Enter the cash sam may use.";
+  document.getElementById("note").textContent = book.note;
+  document.getElementById("tape").innerHTML = TAPE.map(s=>{const c=chg(s); return `<li><p class="faint">\( {s}</p><p class=" \){c>=0?"up":"down"}">\( {price(s).toFixed(2)}</p><p class=" \){c>=0?"up":"down"}">\( {c>0?"+":""} \){c.toFixed(1)}%</p></li>`;}).join("");
+  document.getElementById("held").innerHTML = book.positions.filter(p=>p.shares).map(p=>`<li><p class="faint">\( {p.symbol}</p><p class=" \){p.shares<0?"down":""}">\( {p.shares>0?"+":""} \){p.shares}</p></li>`).join("");
+  document.getElementById("orders").innerHTML = book.orders.length? book.orders.slice(0,6).map(o=>`<li><span>${o.side==="buy"?"Buy":"Sell"} ${o.qty} \( {o.symbol} <span class="muted"> \){o.limit.toFixed(2)}</span></span><span class="up">${o.status}</span></li>`).join("") : `<li class="muted">No order yet.</li>`;
+  document.getElementById("count").textContent = items.length+" headlines";
+  document.getElementById("wire").innerHTML = items.slice(0,8).map(i=>`<li><span>${i.title}</span></li>`).join("");
+  document.getElementById("sleeves").innerHTML = Object.keys(ETF).map(id=>`<li><span>\( {NAMES[id]}</span><span> \){book.weights[id].toFixed(1)}</span></li>`).join("");
+}
+document.getElementById("cashform").onsubmit = e => { e.preventDefault(); book.cash = Math.max(0, Math.round((Number(document.getElementById("cash").value.replace(/,/g,""))||0)*100)/100); book.handled = ""; run(); };
+document.getElementById("drills").innerHTML = DRILLS.map((d,i)=>`<button type="button" class="quiet" data-i="\( {i}"> \){d[0]}</button>`).join("");
+document.getElementById("drills").onclick = e => { const i = e.target.dataset.i; if (i==null) return; items = [{id:"d"+Date.now(), title:DRILLS[i][1]}, ...items]; book.handled = ""; run(); };
+if (book.cash) document.getElementById("cash").value = book.cash;
+run();
+</script>
+</body>
+</html>
