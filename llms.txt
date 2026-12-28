@@ -1,0 +1,59 @@
+# Clauneck — Predictive Sector Desk
+
+Clauneck is an educational, paper-only predictive sector desk prototype. It uses synthetic scenario replays and illustrative heuristic inputs. It has no live market feed, broker connection, trade execution, or investment advice.
+
+## Scenario fit score
+
+The score is a transparent illustrative heuristic, not calibrated odds, not a probability, and not a claim that a trigger is occurring.
+
+The five illustrative heuristic input dimensions and weights are:
+- Event evidence 30%
+- Transmission mechanism 25%
+- Sector sensitivity 20%
+- Valuation / crowding 15%
+- Timing / catalyst clarity 10%
+
+These are illustrative heuristic inputs, not calibrated odds. Their weighted contributions sum to a 0–100 scenario-fit score. The current per-scenario input values are demo judgments, not measured live evidence.
+
+## Movement test and benchmarks
+
+Sector-relative performance is the primary movement test. Broad-market excess is displayed as context and does not replace the sector-relative test.
+
+Broad-market benchmark: S&P 500 (SPY proxy), represented by a synthetic broad-market baseline in this prototype; it is not a live SPY price series.
+
+Sector benchmark used for sector-relative comparison, by scenario:
+- Oil supply disruption — Energy Select Sector SPDR Fund (XLE proxy).
+- Disinflation / rate relief — rate-sensitive equity composite using Vanguard Real Estate ETF (VNQ), Utilities Select Sector SPDR Fund (XLU), and Technology Select Sector SPDR Fund (XLK) as named proxy components.
+- Growth deterioration — defensive-sector composite using Consumer Staples Select Sector SPDR Fund (XLP), Health Care Select Sector SPDR Fund (XLV), and Utilities Select Sector SPDR Fund (XLU) as named proxy components.
+- Major storm / rebuild — rebuilding composite using SPDR S&P Homebuilders ETF (XHB), iShares U.S. Home Construction ETF (ITB), Caterpillar (CAT), and Generac Holdings (GNRC) as named proxy components.
+
+All sector benchmark paths are synthetic scenario baselines, not live index or ETF returns.
+
+## Volatility-scaled entry threshold
+
+Exact formula:
+T = min(1.50, max(0.45, 0.45 + 0.50 * sigma_sector))%
+
+Definition: sigma_sector is the selected sector's trailing 20-session realized daily volatility, expressed in percentage points.
+
+The prototype's current sigma_sector inputs are illustrative/demo values, not live market data and not calculated from a live 20-session price series.
+
+## Scaled late / no-chase veto
+
+Exact formula:
+L = 2.50 * (T / 0.90)%
+
+A candidate alert is marked LATE / CROWDED and suppressed when the basket's cumulative replay move is greater than L. The late veto scales in proportion to T so the entry hurdle and chase allowance use the same volatility scale instead of applying a fixed 2.50% cap to sectors with different volatility. This is a heuristic guardrail, not an empirically optimized constant.
+
+## Alert gates
+
+An alert requires:
+- Sector-relative excess at or above T.
+- At least 3 of 4 holdings positive for three consecutive monitor intervals.
+- Basket cumulative move no greater than L.
+
+Broad-market excess remains contextual.
+
+## Ledger integrity
+
+The ledger starts honestly empty except for a simulated system initialization. It records simulated scenario declarations before replay, alerts, late/crowded suppressions, aborted runs, and misses. It is session-only, browser-local, simulated, not shared, not persistent, and not independently tamper-proof. No real-world trigger examples are claimed.
