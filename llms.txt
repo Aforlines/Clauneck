@@ -19,13 +19,13 @@ These are illustrative heuristic inputs, not calibrated odds. Their weighted con
 
 Sector-relative performance is the primary movement test. Broad-market excess is displayed as context and does not replace the sector-relative test.
 
-Broad-market benchmark: S&P 500 (SPY proxy), represented by a synthetic broad-market baseline in this prototype; it is not a live SPY price series.
+Broad-market benchmark: S and P 500 (SPY proxy), represented by a synthetic broad-market baseline in this prototype; it is not a live SPY price series.
 
 Sector benchmark used for sector-relative comparison, by scenario:
 - Oil supply disruption — Energy Select Sector SPDR Fund (XLE proxy).
 - Disinflation / rate relief — rate-sensitive equity composite using Vanguard Real Estate ETF (VNQ), Utilities Select Sector SPDR Fund (XLU), and Technology Select Sector SPDR Fund (XLK) as named proxy components.
 - Growth deterioration — defensive-sector composite using Consumer Staples Select Sector SPDR Fund (XLP), Health Care Select Sector SPDR Fund (XLV), and Utilities Select Sector SPDR Fund (XLU) as named proxy components.
-- Major storm / rebuild — rebuilding composite using SPDR S&P Homebuilders ETF (XHB), iShares U.S. Home Construction ETF (ITB), Caterpillar (CAT), and Generac Holdings (GNRC) as named proxy components.
+- Major storm / rebuild — rebuilding composite using SPDR S and P Homebuilders ETF (XHB), iShares U.S. Home Construction ETF (ITB), Caterpillar (CAT), and Generac Holdings (GNRC) as named proxy components.
 
 All sector benchmark paths are synthetic scenario baselines, not live index or ETF returns.
 
